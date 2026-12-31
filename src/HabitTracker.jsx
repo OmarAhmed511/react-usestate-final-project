@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
 const DEFAULT_HABITS = [
+  { id: 'quran', name: 'قراءة القرآن صفحتان يومياً', icon: '📖', color: '#4ade80' },
+  { id: 'adhkar', name: 'أذكار الصباح والمساء', icon: '🌿', color: '#f472b6' },
+  { id: 'sport', name: 'رياضة', icon: '🏃', color: '#34d399' },
   { id: 'learn', name: 'ثقف نفسك', icon: '📚', color: '#a78bfa' },
-  { id: 'sport', name: 'تمارين رياضية', icon: '🏃', color: '#34d399' },
   { id: 'water', name: 'شرب 8 أكواب ماء', icon: '💧', color: '#38bdf8' },
   { id: 'fajr', name: 'صلاة الفجر في وقتها', icon: '🕌', color: '#fb923c' },
-  { id: 'quran', name: 'قراءة صفحة من قرآن كل يوم', icon: '📖', color: '#4ade80' },
-  { id: 'adhkar', name: 'اذكار الصباح والمساء', icon: '🌿', color: '#f472b6' },
   { id: 'web-video', name: 'فيديو عدد 2 ويب', icon: '💻', color: '#facc15' },
   { id: 'stats-video', name: 'فيديو عدد 2 في ستات', icon: '📱', color: '#f87171' },
   { id: 'speaking', name: 'التحدث و التكلم', icon: '🗣️', color: '#c084fc' },
@@ -30,6 +30,19 @@ function load(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+// العادات الأساسية تأتي دائماً بأسمائها وترتيبها الأحدث،
+// مع الحفاظ على عادات المستخدم الخاصة وعلامات إنجازه المحفوظة.
+function loadHabits() {
+  const saved = load('habit-tracker-habits', null);
+  if (!Array.isArray(saved)) return DEFAULT_HABITS;
+  const defaultIds = new Set(DEFAULT_HABITS.map((habit) => habit.id));
+  const custom = saved.filter((habit) => habit && !defaultIds.has(habit.id));
+  const keptDefaults = DEFAULT_HABITS.filter((habit) =>
+    saved.some((item) => item && item.id === habit.id),
+  );
+  return [...keptDefaults, ...custom];
 }
 
 function currentStreak(doneDates, today) {
@@ -62,7 +75,7 @@ function bestStreak(doneDates) {
 export default function HabitTracker() {
   const today = useMemo(() => new Date(), []);
   const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [habits, setHabits] = useState(() => load('habit-tracker-habits', DEFAULT_HABITS));
+  const [habits, setHabits] = useState(loadHabits);
   const [completions, setCompletions] = useState(() => load('habit-tracker-completions', {}));
   const [showForm, setShowForm] = useState(false);
   const [newName, setNewName] = useState('');
