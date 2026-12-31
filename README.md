@@ -6,10 +6,9 @@
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
 [![PWA](https://img.shields.io/badge/PWA-Installable-38BDF8?style=for-the-badge)](https://web.dev/progressive-web-apps/)
 [![Offline](https://img.shields.io/badge/Offline-Ready-22C55E?style=for-the-badge)](#)
-[![Privacy](https://img.shields.io/badge/Privacy-Local--First-0EA5E9?style=for-the-badge)](#الأمان-والخصوصية)
 [![Responsive](https://img.shields.io/badge/Responsive-All%20Devices-A78BFA?style=for-the-badge)](#)
 
-### **[الموقع المباشر](https://omarAhmed511.github.io/react-usestate-final-project/)** · **[المستودع](https://github.com/OmarAhmed511/react-usestate-final-project)** · **[التشغيل](#التشغيل)** · **[الأمان](#الأمان-والخصوصية)**
+### **[الموقع المباشر](https://omarAhmed511.github.io/react-usestate-final-project/)** · **[المستودع](https://github.com/OmarAhmed511/react-usestate-final-project)** · **[التشغيل](#التشغيل)**
 
 ![معاينة موقع Habit Tracker](docs/preview.svg)
 
@@ -68,21 +67,6 @@
 
 - حفظ فوري ومتزامن لحظة الضغط على أي مربع، مع شارة «تم الحفظ» ووقتها.
 - نسخة احتياطية واستعادة بصيغة **JSON** لنقل بياناتك بين الأجهزة بأمان.
-
-## الأمان والخصوصية
-
-| الجانب | كيف يتعامل معه المشروع |
-|---|---|
-| مكان البيانات | على جهازك فقط، داخل متصفحك |
-| الإرسال إلى خادم | لا يوجد — لا تُرسل أي بيانات إلى أي جهة |
-| الحسابات وتسجيل الدخول | لا يوجد — تفتح التطبيق وتستعمله مباشرة |
-| التتبّع والتحليلات | لا يوجد — لا ملفات تتبّع ولا أدوات تحليل خارجية |
-| الأسرار في الكود | لا مفاتيح وصول ولا كلمات مرور |
-| الحذف وإعادة التعيين | لا يتم أيٌّ منهما إلا بتأكيد صريح منك |
-| النشر | عبر **HTTPS** على GitHub Pages باتصال مشفّر |
-| النسخ الاحتياطي | بيدك أنت: تنزيل واستعادة متى شئت |
-
-> **ملاحظة مهمة:** لأن الحفظ محلي على الجهاز، علاماتك على الجوال لا تظهر تلقائياً على اللابتوب. انقلها بالنسخة الاحتياطية من الجهاز الأول، ثم الاستعادة في الجهاز الثاني.
 
 ## التشغيل
 
