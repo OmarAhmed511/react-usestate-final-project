@@ -607,3 +607,9 @@ thead .habit-column { background: rgba(15, 35, 66, .98); }
   box-shadow: 0 0 0 3px rgba(139, 92, 246, .18);
 }
 .edit-card .icon-picker { justify-content: center; }
+
+/* Center the icon picker and its label */
+.icon-picker-wrap { justify-items: center; text-align: center; }
+.icon-picker { justify-content: center; margin-inline: auto; }
+.icon-picker button { padding: 0; }
+.habit-form { justify-content: center; }
