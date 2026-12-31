@@ -126,10 +126,6 @@ standalone/
 └── index.html        # نسخة جاهزة تعمل بنقرتين على أي جهاز
 ```
 
-## التقنيات
-
-React 19 · Vite 6 · CSS · Canvas · SVG · PWA · GitHub Pages
-
 </div>
 
 ---
