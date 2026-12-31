@@ -1,0 +1,334 @@
+import { useEffect, useMemo, useState } from 'react';
+
+const DEFAULT_HABITS = [
+  { id: 'learn', name: 'ثقف نفسك', icon: '📚', color: '#a78bfa' },
+  { id: 'sport', name: 'تمارين رياضية', icon: '🏃', color: '#34d399' },
+  { id: 'water', name: 'شرب 8 أكواب ماء', icon: '💧', color: '#38bdf8' },
+  { id: 'fajr', name: 'صلاة الفجر في وقتها', icon: '🕌', color: '#fb923c' },
+  { id: 'quran', name: 'قراءة صفحة من قرآن كل يوم', icon: '📖', color: '#4ade80' },
+  { id: 'adhkar', name: 'اذكار الصباح والمساء', icon: '🌿', color: '#f472b6' },
+  { id: 'web-video', name: 'فيديو عدد 2 ويب', icon: '💻', color: '#facc15' },
+  { id: 'stats-video', name: 'فيديو عدد 2 في ستات', icon: '📱', color: '#f87171' },
+  { id: 'speaking', name: 'التحدث و التكلم', icon: '🗣️', color: '#c084fc' },
+];
+
+const ICONS = ['⭐', '📚', '🏃', '💧', '🕌', '📖', '💻', '🎯', '🧠', '✍️'];
+const WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+const MONTHS = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
+function dateKey(year, month, day) {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function load(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function currentStreak(doneDates, today) {
+  let streak = 0;
+  const cursor = new Date(today);
+  if (!doneDates.has(dateKey(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (doneDates.has(dateKey(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+function bestStreak(doneDates) {
+  const sorted = [...doneDates].sort();
+  let best = 0;
+  let run = 0;
+  let previous = null;
+  for (const key of sorted) {
+    const date = new Date(`${key}T12:00:00`);
+    run = previous && (date - previous) / 86400000 === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = date;
+  }
+  return best;
+}
+
+export default function HabitTracker() {
+  const today = useMemo(() => new Date(), []);
+  const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [habits, setHabits] = useState(() => load('habit-tracker-habits', DEFAULT_HABITS));
+  const [completions, setCompletions] = useState(() => load('habit-tracker-completions', {}));
+  const [showForm, setShowForm] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newIcon, setNewIcon] = useState('⭐');
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installHint, setInstallHint] = useState('');
+  const [savedAt, setSavedAt] = useState('');
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
+  const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+  const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
+
+  useEffect(() => {
+    localStorage.setItem('habit-tracker-habits', JSON.stringify(habits));
+  }, [habits]);
+
+  useEffect(() => {
+    localStorage.setItem('habit-tracker-completions', JSON.stringify(completions));
+  }, [completions]);
+
+  useEffect(() => {
+    const handler = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const habitStats = useMemo(() => habits.map((habit) => {
+    const doneDates = new Set(completions[habit.id] || []);
+    const doneThisMonth = days.filter((day) => doneDates.has(dateKey(year, month, day))).length;
+    return {
+      ...habit,
+      doneDates,
+      doneThisMonth,
+      percent: daysInMonth ? Math.round((doneThisMonth / daysInMonth) * 100) : 0,
+      streak: currentStreak(doneDates, today),
+      best: bestStreak(doneDates),
+    };
+  }), [habits, completions, daysInMonth, month, today, year]);
+
+  const completedToday = habitStats.filter((habit) => habit.doneDates.has(todayKey)).length;
+  const bestOverall = Math.max(0, ...habitStats.map((habit) => habit.best));
+  const totalDoneThisMonth = habitStats.reduce((sum, habit) => sum + habit.doneThisMonth, 0);
+  const completionRate = habits.length
+    ? Math.round((totalDoneThisMonth / (habits.length * daysInMonth)) * 100)
+    : 0;
+
+  function moveMonth(step) {
+    setViewDate((previous) => new Date(previous.getFullYear(), previous.getMonth() + step, 1));
+  }
+
+  // الحفظ فوري ومتزامن لحظة الضغط على المربع، فلا تضيع أي علامة
+  // حتى لو أُغلقت الصفحة مباشرة بعدها. العلامة تبقى محفوظة في الجهاز
+  // ولا تزول إلا إذا ضغط المستخدم المربع نفسه مرة ثانية أو إعادة تعيين.
+  function persistCompletions(next) {
+    localStorage.setItem('habit-tracker-completions', JSON.stringify(next));
+    setCompletions(next);
+    setSavedAt(new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  }
+
+  function persistHabits(next) {
+    localStorage.setItem('habit-tracker-habits', JSON.stringify(next));
+    setHabits(next);
+  }
+
+  function toggleDay(habitId, day) {
+    const key = dateKey(year, month, day);
+    const done = new Set(completions[habitId] || []);
+    if (done.has(key)) done.delete(key);
+    else done.add(key);
+    persistCompletions({ ...completions, [habitId]: [...done].sort() });
+  }
+
+  function downloadBackup() {
+    const backup = JSON.stringify({ habits, completions }, null, 2);
+    const url = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'habit-tracker-backup.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function restoreBackup(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.habits) || typeof data.completions !== 'object') throw new Error('bad backup');
+      persistHabits(data.habits);
+      persistCompletions(data.completions);
+    } catch {
+      window.alert('ملف النسخة الاحتياطية غير صالح.');
+    }
+  }
+
+  function addHabit(event) {
+    event.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    persistHabits([
+      ...habits,
+      { id: `habit-${Date.now()}`, name, icon: newIcon, color: '#a78bfa' },
+    ]);
+    setNewName('');
+    setNewIcon('⭐');
+    setShowForm(false);
+  }
+
+  function deleteHabit(habit) {
+    if (!window.confirm(`حذف عادة «${habit.name}»؟`)) return;
+    persistHabits(habits.filter((item) => item.id !== habit.id));
+    const next = { ...completions };
+    delete next[habit.id];
+    persistCompletions(next);
+  }
+
+  function resetAll() {
+    if (!window.confirm('إعادة تعيين كل علامات الإنجاز؟ ستبقى العادات كما هي.')) return;
+    persistCompletions({});
+  }
+
+  async function installApp() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      setInstallPrompt(null);
+      return;
+    }
+    setInstallHint('للتثبيت: افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+  }
+
+  return (
+    <section className="habit-app">
+      <div className="habit-toolbar">
+        <div className="habit-title">
+          <span className="live-dot" aria-hidden="true" />
+          <h2>Habit Tracker</h2>
+        </div>
+
+        <div className="toolbar-actions">
+          <div className="month-switcher" aria-label="اختيار الشهر">
+            <button type="button" onClick={() => moveMonth(-1)} aria-label="الشهر السابق">‹</button>
+            <strong>{MONTHS[month]} {year}</strong>
+            <button type="button" onClick={() => moveMonth(1)} aria-label="الشهر التالي">›</button>
+          </div>
+          <button className="add-habit-button" type="button" onClick={() => setShowForm((value) => !value)}>
+            + إضافة عادة
+          </button>
+          <button className="reset-button" type="button" onClick={resetAll}>⟳ إعادة تعيين</button>
+          <button className="install-button" type="button" onClick={installApp}>📱 تثبيت التطبيق</button>
+        </div>
+      </div>
+
+      {installHint && <p className="install-hint" role="status">{installHint}</p>}
+
+      {showForm && (
+        <form className="habit-form" onSubmit={addHabit}>
+          <label>
+            اسم العادة
+            <input
+              autoFocus
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="مثال: مراجعة React لمدة 30 دقيقة"
+              maxLength="60"
+            />
+          </label>
+          <label>
+            الأيقونة
+            <select value={newIcon} onChange={(event) => setNewIcon(event.target.value)}>
+              {ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
+            </select>
+          </label>
+          <button type="submit">حفظ العادة</button>
+        </form>
+      )}
+
+      <div className="habit-stats">
+        <article><strong className="purple">{habits.length}</strong><span>إجمالي العادات</span></article>
+        <article><strong className="green">{completedToday}</strong><span>مكتملة اليوم</span></article>
+        <article><strong className="orange">{bestOverall}</strong><span>🔥 أفضل سلسلة</span></article>
+        <article><strong className="blue">{completionRate}%</strong><span>معدل الإنجاز</span></article>
+      </div>
+
+      <div className="habit-table-wrap">
+        <table className="habit-table">
+          <thead>
+            <tr>
+              <th className="habit-column">العادة</th>
+              <th className="meta-column">نسبة %</th>
+              <th className="meta-column">السلسلة</th>
+              {days.map((day) => {
+                const weekday = WEEKDAYS[new Date(year, month, day).getDay()];
+                const isToday = isCurrentMonth && day === today.getDate();
+                return (
+                  <th key={day} className={isToday ? 'today-column' : ''}>
+                    <span>{day}</span>
+                    <small>{weekday}</small>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {habitStats.map((habit) => (
+              <tr key={habit.id}>
+                <th className="habit-column" scope="row">
+                  <span className="habit-icon" style={{ background: `${habit.color}22` }}>{habit.icon}</span>
+                  <span className="habit-name">{habit.name}</span>
+                  <button
+                    className="delete-habit"
+                    type="button"
+                    onClick={() => deleteHabit(habit)}
+                    aria-label={`حذف ${habit.name}`}
+                    title="حذف العادة"
+                  >
+                    ×
+                  </button>
+                </th>
+                <td className="meta-column percent" style={{ color: habit.color }}>{habit.percent}%</td>
+                <td className="meta-column"><span className="streak-badge">{habit.streak}</span></td>
+                {days.map((day) => {
+                  const key = dateKey(year, month, day);
+                  const done = habit.doneDates.has(key);
+                  const isToday = isCurrentMonth && day === today.getDate();
+                  return (
+                    <td key={day} className={isToday ? 'today-column' : ''}>
+                      <button
+                        type="button"
+                        className={`day-check ${done ? 'done' : ''} ${isToday ? 'today' : ''}`}
+                        style={done ? { background: habit.color, borderColor: habit.color } : undefined}
+                        onClick={() => toggleDay(habit.id, day)}
+                        aria-pressed={done}
+                        aria-label={`${habit.name} يوم ${day}: ${done ? 'منجزة' : 'غير منجزة'}`}
+                      >
+                        {done ? '✓' : ''}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="habit-footer">
+        <p className="habit-note">
+          اضغط أي مربع لتسجيل الإنجاز، فيُحفظ فوراً في جهازك ويبقى موجوداً عند رجوعك،
+          ولا يزول إلا إذا ضغطت المربع نفسه مرة ثانية.
+          {savedAt && <span className="saved-badge">✓ تم الحفظ {savedAt}</span>}
+        </p>
+        <div className="backup-actions">
+          <button type="button" onClick={downloadBackup}>⬇ نسخة احتياطية</button>
+          <label>
+            ⬆ استعادة نسخة
+            <input type="file" accept="application/json" onChange={restoreBackup} hidden />
+          </label>
+        </div>
+      </div>
+    </section>
+  );
+}
