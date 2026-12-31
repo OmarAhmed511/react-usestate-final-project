@@ -36,7 +36,7 @@ function loadHabits() {
   const core = new Map(DEFAULT_HABITS.map((habit) => [habit.id, habit]));
   return saved
     .filter((habit) => habit && habit.id && habit.name && !OLD_EXTRA_IDS.has(habit.id))
-    .map((habit) => core.get(habit.id) || habit);
+    .map((habit) => ({ ...(core.get(habit.id) || {}), ...habit }));
 }
 
 function loadCompletions() {
@@ -86,6 +86,10 @@ export default function HabitTracker() {
   const [showForm, setShowForm] = useState(false);
   const [newName, setNewName] = useState('');
   const [newIcon, setNewIcon] = useState('⭐');
+  const [editing, setEditing] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editIcon, setEditIcon] = useState('⭐');
+  const [editError, setEditError] = useState('');
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -209,6 +213,31 @@ export default function HabitTracker() {
     setNewIcon('⭐');
     setShowForm(false);
     setToast(`تمت إضافة مهمة «${name}» بنجاح ✓`);
+  }
+
+  function startEdit(habit) {
+    setEditing(habit);
+    setEditName(habit.name);
+    setEditIcon(habit.icon);
+    setEditError('');
+  }
+
+  function saveEdit(event) {
+    event.preventDefault();
+    const name = editName.trim();
+    if (!name) {
+      setEditError('اكتب اسم المهمة أولاً.');
+      return;
+    }
+    if (habits.some((habit) => habit.id !== editing.id && habit.name.trim() === name)) {
+      setEditError('يوجد مهمة بنفس الاسم، اختر اسماً آخر.');
+      return;
+    }
+    persistHabits(habits.map((habit) => (
+      habit.id === editing.id ? { ...habit, name, icon: editIcon } : habit
+    )));
+    setEditing(null);
+    setToast(`تم تعديل المهمة إلى «${name}» ✓`);
   }
 
   function deleteHabit(habit) {
@@ -335,6 +364,15 @@ export default function HabitTracker() {
                   <span className="habit-name">{habit.name}</span>
                   <button
                     type="button"
+                    className="edit-habit"
+                    onClick={() => startEdit(habit)}
+                    aria-label={`تعديل مهمة ${habit.name}`}
+                    title="تعديل المهمة"
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
                     className="delete-habit"
                     onClick={() => deleteHabit(habit)}
                     aria-label={`حذف مهمة ${habit.name}`}
@@ -387,6 +425,44 @@ export default function HabitTracker() {
 
       {createPortal(<>
         {toast && <div className="toast" role="status">{toast}</div>}
+
+      {editing && (
+        <div className="alert-overlay" role="presentation" onClick={() => setEditing(null)}>
+          <form
+            className="alert-card edit-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-title"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={saveEdit}
+          >
+            <span className="alert-icon" aria-hidden="true">✏️</span>
+            <h3 id="edit-title">تعديل المهمة</h3>
+            <p>غيّر الاسم والأيقونة، وستبقى كل علامات الإنجاز كما هي.</p>
+            <label className="edit-field">
+              اسم المهمة
+              <input
+                value={editName}
+                onChange={(event) => { setEditName(event.target.value); setEditError(''); }}
+                autoFocus
+              />
+            </label>
+            <label className="edit-field">
+              الأيقونة
+              <select value={editIcon} onChange={(event) => setEditIcon(event.target.value)}>
+                {[...new Set([editing.icon, ...ICONS])].map((icon) => (
+                  <option key={icon} value={icon}>{icon}</option>
+                ))}
+              </select>
+            </label>
+            {editError && <p className="edit-error" role="alert">{editError}</p>}
+            <div className="alert-actions">
+              <button type="button" className="alert-cancel" onClick={() => setEditing(null)}>إلغاء</button>
+              <button type="submit" className="alert-confirm">حفظ التعديل</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {alertBox && (
         <div className="alert-overlay" role="presentation" onClick={() => setAlertBox(null)}>
