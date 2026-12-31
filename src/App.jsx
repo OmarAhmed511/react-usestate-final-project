@@ -1,5 +1,6 @@
 import HabitTracker from './HabitTracker.jsx';
 import Snowfall from './Snowfall.jsx';
+import Icon from './icons.jsx';
 
 // صفحة واحدة فقط: مهام العادات اليومية، مبنية بـ React useState.
 export default function App() {
@@ -9,7 +10,7 @@ export default function App() {
       <Snowfall />
       <main className="page">
         <HabitTracker />
-        <footer>❄️ React useState Hook — متتبع العادات اليومية</footer>
+        <footer><Icon name="snow" size={16} /> React useState Hook — متتبع العادات اليومية</footer>
       </main>
     </>
   );

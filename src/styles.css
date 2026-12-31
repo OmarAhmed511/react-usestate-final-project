@@ -567,3 +567,43 @@ thead .habit-column { background: rgba(15, 35, 66, .98); }
   box-shadow: 0 0 0 4px rgba(139, 92, 246, .16);
 }
 .edit-error { margin-top: 12px !important; color: #fda4af !important; font-weight: 800; }
+
+
+/* Professional SVG icons */
+.ui-icon { flex: none; vertical-align: -3px; }
+.reset-button, .install-button, .add-habit-button,
+.backup-actions button, .backup-actions label,
+.saved-badge, .stat-label, footer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.habit-icon { display: inline-grid; place-items: center; }
+.edit-habit, .delete-habit { display: inline-grid; place-items: center; }
+.alert-icon { display: grid; place-items: center; }
+.icon-picker-wrap { display: grid; gap: 7px; font-weight: 800; color: var(--muted); }
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.icon-picker button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(2, 6, 23, .45);
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, color .15s ease, background .15s ease;
+}
+.icon-picker button:hover { transform: translateY(-1px); color: var(--text); }
+.icon-picker button.selected {
+  border-color: var(--purple-2);
+  background: rgba(139, 92, 246, .22);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .18);
+}
+.edit-card .icon-picker { justify-content: center; }

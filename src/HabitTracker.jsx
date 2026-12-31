@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import Icon, { HABIT_ICONS } from './icons.jsx';
 
 const DEFAULT_HABITS = [
-  { id: 'sport', name: 'رياضة', icon: '🏃', color: '#34d399' },
-  { id: 'quran', name: 'قراءة القرآن صفحتان يومياً', icon: '📖', color: '#4ade80' },
-  { id: 'adhkar', name: 'أذكار الصباح والمساء', icon: '🌿', color: '#f472b6' },
+  { id: 'sport', name: 'رياضة', icon: 'dumbbell', color: '#34d399' },
+  { id: 'quran', name: 'قراءة القرآن صفحتان يومياً', icon: 'book', color: '#4ade80' },
+  { id: 'adhkar', name: 'أذكار الصباح والمساء', icon: 'moon', color: '#f472b6' },
 ];
 
-const ICONS = ['⭐', '📚', '🏃', '💧', '🕌', '📖', '💻', '🎯', '🧠', '✍️'];
+const EMOJI_TO_ICON = {
+  '🏃': 'dumbbell', '📖': 'book', '🌿': 'moon', '⭐': 'star', '📚': 'book',
+  '💧': 'droplet', '🕌': 'moon', '💻': 'code', '🎯': 'target', '🧠': 'sparkles', '✍️': 'pen',
+};
+const normalizeIcon = (icon) => EMOJI_TO_ICON[icon] || icon || 'star';
 const OLD_EXTRA_IDS = new Set(['learn', 'water', 'fajr', 'web', 'state', 'talk']);
 
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -36,7 +41,7 @@ function loadHabits() {
   const core = new Map(DEFAULT_HABITS.map((habit) => [habit.id, habit]));
   return saved
     .filter((habit) => habit && habit.id && habit.name && !OLD_EXTRA_IDS.has(habit.id))
-    .map((habit) => ({ ...(core.get(habit.id) || {}), ...habit }));
+    .map((habit) => ({ ...(core.get(habit.id) || {}), ...habit, icon: normalizeIcon(habit.icon) }));
 }
 
 function loadCompletions() {
@@ -85,10 +90,10 @@ export default function HabitTracker() {
   const [toast, setToast] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newIcon, setNewIcon] = useState('⭐');
+  const [newIcon, setNewIcon] = useState('star');
   const [editing, setEditing] = useState(null);
   const [editName, setEditName] = useState('');
-  const [editIcon, setEditIcon] = useState('⭐');
+  const [editIcon, setEditIcon] = useState('star');
   const [editError, setEditError] = useState('');
 
   const year = viewDate.getFullYear();
@@ -191,7 +196,7 @@ export default function HabitTracker() {
       setToast('تمت استعادة النسخة الاحتياطية بنجاح ✓');
     } catch {
       setAlertBox({
-        icon: '⚠️',
+        icon: 'alert',
         title: 'ملف غير صالح',
         message: 'ملف النسخة الاحتياطية غير صالح. اختر ملف النسخة الذي نزّلته من هذا الموقع.',
         confirmLabel: 'حسناً',
@@ -210,7 +215,7 @@ export default function HabitTracker() {
       { id: `habit-${Date.now()}`, name, icon: newIcon, color: '#a78bfa' },
     ]);
     setNewName('');
-    setNewIcon('⭐');
+    setNewIcon('star');
     setShowForm(false);
     setToast(`تمت إضافة مهمة «${name}» بنجاح ✓`);
   }
@@ -218,7 +223,7 @@ export default function HabitTracker() {
   function startEdit(habit) {
     setEditing(habit);
     setEditName(habit.name);
-    setEditIcon(habit.icon);
+    setEditIcon(normalizeIcon(habit.icon));
     setEditError('');
   }
 
@@ -242,7 +247,7 @@ export default function HabitTracker() {
 
   function deleteHabit(habit) {
     setAlertBox({
-      icon: '🗑️',
+      icon: 'trash',
       title: 'حذف المهمة؟',
       message: `سيتم حذف مهمة «${habit.name}» وكل علامات إنجازها نهائياً.`,
       confirmLabel: 'نعم، احذفها',
@@ -259,7 +264,7 @@ export default function HabitTracker() {
 
   function resetAll() {
     setAlertBox({
-      icon: '⟳',
+      icon: 'reset',
       title: 'إعادة تعيين الإنجاز؟',
       message: 'سيتم مسح كل علامات الإنجاز في كل الشهور، وستبقى العادات كما هي.',
       confirmLabel: 'نعم، إعادة تعيين',
@@ -278,7 +283,7 @@ export default function HabitTracker() {
       return;
     }
     setAlertBox({
-      icon: '📱',
+      icon: 'phone',
       title: 'تثبيت التطبيق',
       message: 'افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وسيظهر متتبع العادات كتطبيق على جهازك.',
       confirmLabel: 'فهمت',
@@ -301,10 +306,10 @@ export default function HabitTracker() {
             <strong>{MONTHS[month]} {year}</strong>
             <button type="button" onClick={() => moveMonth(1)} aria-label="الشهر التالي">›</button>
           </div>
-          <button className="reset-button" type="button" onClick={resetAll}>⟳ إعادة تعيين</button>
-          <button className="install-button" type="button" onClick={installApp}>📱 تثبيت التطبيق</button>
+          <button className="reset-button" type="button" onClick={resetAll}><Icon name="reset" size={17} /> إعادة تعيين</button>
+          <button className="install-button" type="button" onClick={installApp}><Icon name="phone" size={17} /> تثبيت التطبيق</button>
           <button className="add-habit-button" type="button" onClick={() => setShowForm((value) => !value)}>
-            {showForm ? 'إغلاق' : '+ إضافة مهمة'}
+            {showForm ? 'إغلاق' : <><Icon name="plus" size={17} /> إضافة مهمة</>}
           </button>
         </div>
       </div>
@@ -320,12 +325,25 @@ export default function HabitTracker() {
               autoFocus
             />
           </label>
-          <label>
-            الأيقونة
-            <select value={newIcon} onChange={(event) => setNewIcon(event.target.value)}>
-              {ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
-            </select>
-          </label>
+          <div className="icon-picker-wrap">
+            <span>الأيقونة</span>
+            <div className="icon-picker" role="radiogroup" aria-label="اختيار الأيقونة">
+              {HABIT_ICONS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={newIcon === key}
+                  aria-label={label}
+                  title={label}
+                  className={newIcon === key ? 'selected' : ''}
+                  onClick={() => setNewIcon(key)}
+                >
+                  <Icon name={key} size={20} />
+                </button>
+              ))}
+            </div>
+          </div>
           <button type="submit">إضافة المهمة</button>
         </form>
       )}
@@ -333,7 +351,7 @@ export default function HabitTracker() {
       <div className="habit-stats">
         <article><strong className="purple">{habits.length}</strong><span>إجمالي العادات</span></article>
         <article><strong className="green">{completedToday}</strong><span>مكتملة اليوم</span></article>
-        <article><strong className="orange">{bestOverall}</strong><span>🔥 أفضل سلسلة</span></article>
+        <article><strong className="orange">{bestOverall}</strong><span className="stat-label"><Icon name="flame" size={16} /> أفضل سلسلة</span></article>
         <article><strong className="blue">{completionRate}%</strong><span>معدل الإنجاز</span></article>
       </div>
 
@@ -360,7 +378,7 @@ export default function HabitTracker() {
             {habitStats.map((habit) => (
               <tr key={habit.id}>
                 <th className="habit-column" scope="row">
-                  <span className="habit-icon" style={{ background: `${habit.color}22` }}>{habit.icon}</span>
+                  <span className="habit-icon" style={{ background: `${habit.color}22`, color: habit.color }}><Icon name={normalizeIcon(habit.icon)} size={20} /></span>
                   <span className="habit-name">{habit.name}</span>
                   <button
                     type="button"
@@ -369,7 +387,7 @@ export default function HabitTracker() {
                     aria-label={`تعديل مهمة ${habit.name}`}
                     title="تعديل المهمة"
                   >
-                    ✏️
+                    <Icon name="pencil" size={16} />
                   </button>
                   <button
                     type="button"
@@ -378,7 +396,7 @@ export default function HabitTracker() {
                     aria-label={`حذف مهمة ${habit.name}`}
                     title="حذف المهمة"
                   >
-                    🗑
+                    <Icon name="trash" size={16} />
                   </button>
                 </th>
                 <td className="meta-column percent" style={{ color: habit.color }}>{habit.percent}%</td>
@@ -397,7 +415,7 @@ export default function HabitTracker() {
                         aria-pressed={done}
                         aria-label={`${habit.name} يوم ${day}: ${done ? 'منجزة' : 'غير منجزة'}`}
                       >
-                        {done ? '✓' : ''}
+                        {done ? <Icon name="check" size={15} /> : ''}
                       </button>
                     </td>
                   );
@@ -412,12 +430,12 @@ export default function HabitTracker() {
         <p className="habit-note">
           اضغط أي مربع لتسجيل الإنجاز، فيُحفظ فوراً في جهازك ويبقى موجوداً عند رجوعك،
           ولا يزول إلا إذا ضغطت المربع نفسه مرة ثانية.
-          {savedAt && <span className="saved-badge">✓ تم الحفظ {savedAt}</span>}
+          {savedAt && <span className="saved-badge"><Icon name="check" size={14} /> تم الحفظ {savedAt}</span>}
         </p>
         <div className="backup-actions">
-          <button type="button" onClick={downloadBackup}>⬇ نسخة احتياطية</button>
+          <button type="button" onClick={downloadBackup}><Icon name="download" size={16} /> نسخة احتياطية</button>
           <label>
-            ⬆ استعادة نسخة
+            <Icon name="upload" size={16} /> استعادة نسخة
             <input type="file" accept="application/json" onChange={restoreBackup} hidden />
           </label>
         </div>
@@ -436,7 +454,7 @@ export default function HabitTracker() {
             onClick={(event) => event.stopPropagation()}
             onSubmit={saveEdit}
           >
-            <span className="alert-icon" aria-hidden="true">✏️</span>
+            <span className="alert-icon" aria-hidden="true"><Icon name="pencil" size={26} /></span>
             <h3 id="edit-title">تعديل المهمة</h3>
             <p>غيّر الاسم والأيقونة، وستبقى كل علامات الإنجاز كما هي.</p>
             <label className="edit-field">
@@ -447,14 +465,25 @@ export default function HabitTracker() {
                 autoFocus
               />
             </label>
-            <label className="edit-field">
-              الأيقونة
-              <select value={editIcon} onChange={(event) => setEditIcon(event.target.value)}>
-                {[...new Set([editing.icon, ...ICONS])].map((icon) => (
-                  <option key={icon} value={icon}>{icon}</option>
+            <div className="edit-field">
+              <span>الأيقونة</span>
+              <div className="icon-picker" role="radiogroup" aria-label="اختيار الأيقونة">
+                {HABIT_ICONS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={editIcon === key}
+                    aria-label={label}
+                    title={label}
+                    className={editIcon === key ? 'selected' : ''}
+                    onClick={() => setEditIcon(key)}
+                  >
+                    <Icon name={key} size={20} />
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+            </div>
             {editError && <p className="edit-error" role="alert">{editError}</p>}
             <div className="alert-actions">
               <button type="button" className="alert-cancel" onClick={() => setEditing(null)}>إلغاء</button>
@@ -474,7 +503,7 @@ export default function HabitTracker() {
             onClick={(event) => event.stopPropagation()}
           >
             <span className={`alert-icon ${alertBox.danger ? 'danger' : ''}`} aria-hidden="true">
-              {alertBox.icon}
+              <Icon name={alertBox.icon} size={26} />
             </span>
             <h3 id="alert-title">{alertBox.title}</h3>
             <p>{alertBox.message}</p>
