@@ -261,7 +261,7 @@ thead .today-column span, thead .today-column small { color: #4ade80 !important;
   place-items: center;
   padding: 20px;
   background: rgba(3, 6, 12, .72);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(4px);
   animation: alert-fade .18s ease both;
 }
 .alert-card {
@@ -378,7 +378,8 @@ body {
     radial-gradient(ellipse 55% 42% at 22% 30%, rgba(52, 211, 153, .2), transparent 70%),
     radial-gradient(ellipse 50% 40% at 58% 18%, rgba(56, 189, 248, .24), transparent 70%),
     radial-gradient(ellipse 45% 38% at 84% 34%, rgba(167, 139, 250, .2), transparent 70%);
-  filter: blur(28px);
+  filter: blur(18px);
+  will-change: transform, opacity;
   animation: aurora-drift 14s ease-in-out infinite alternate;
 }
 
@@ -398,7 +399,7 @@ body {
     0 30px 80px rgba(0, 0, 0, .55),
     0 0 0 1px rgba(255, 255, 255, .04) inset,
     0 0 55px rgba(56, 189, 248, .14);
-  backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.15);
 }
 
 .habit-title h2 {

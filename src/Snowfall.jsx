@@ -18,7 +18,7 @@ export default function Snowfall() {
     const pointer = { x: -9999, y: -9999, wind: 0 };
 
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * dpr;
@@ -26,7 +26,7 @@ export default function Snowfall() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(170, Math.round((width * height) / 11000));
+      const count = Math.min(110, Math.round((width * height) / 16000));
       flakes = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -66,11 +66,8 @@ export default function Snowfall() {
         ctx.beginPath();
         ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(224, 242, 254, ${flake.opacity * twinkle})`;
-        ctx.shadowColor = 'rgba(125, 211, 252, 0.9)';
-        ctx.shadowBlur = flake.r > 2.4 ? 9 : 3;
         ctx.fill();
       }
-      ctx.shadowBlur = 0;
       raf = requestAnimationFrame(tick);
     }
 
@@ -82,14 +79,21 @@ export default function Snowfall() {
       pointer.y = y;
     }
 
+    function onVisibility() {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(tick);
+    }
+
     resize();
     raf = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('touchmove', onPointerMove, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('touchmove', onPointerMove);
