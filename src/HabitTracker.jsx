@@ -1,18 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const DEFAULT_HABITS = [
+  { id: 'sport', name: 'رياضة', icon: '🏃', color: '#34d399' },
   { id: 'quran', name: 'قراءة القرآن صفحتان يومياً', icon: '📖', color: '#4ade80' },
   { id: 'adhkar', name: 'أذكار الصباح والمساء', icon: '🌿', color: '#f472b6' },
-  { id: 'sport', name: 'رياضة', icon: '🏃', color: '#34d399' },
-  { id: 'learn', name: 'ثقف نفسك', icon: '📚', color: '#a78bfa' },
-  { id: 'water', name: 'شرب 8 أكواب ماء', icon: '💧', color: '#38bdf8' },
-  { id: 'fajr', name: 'صلاة الفجر في وقتها', icon: '🕌', color: '#fb923c' },
-  { id: 'web-video', name: 'فيديو عدد 2 ويب', icon: '💻', color: '#facc15' },
-  { id: 'stats-video', name: 'فيديو عدد 2 في ستات', icon: '📱', color: '#f87171' },
-  { id: 'speaking', name: 'التحدث و التكلم', icon: '🗣️', color: '#c084fc' },
 ];
 
-const ICONS = ['⭐', '📚', '🏃', '💧', '🕌', '📖', '💻', '🎯', '🧠', '✍️'];
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const MONTHS = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
@@ -32,17 +26,18 @@ function load(key, fallback) {
   }
 }
 
-// العادات الأساسية تأتي دائماً بأسمائها وترتيبها الأحدث،
-// مع الحفاظ على عادات المستخدم الخاصة وعلامات إنجازه المحفوظة.
+// ثلاث مهام أساسية فقط، مهما كان محفوظاً من نسخ سابقة.
 function loadHabits() {
-  const saved = load('habit-tracker-habits', null);
-  if (!Array.isArray(saved)) return DEFAULT_HABITS;
-  const defaultIds = new Set(DEFAULT_HABITS.map((habit) => habit.id));
-  const custom = saved.filter((habit) => habit && !defaultIds.has(habit.id));
-  const keptDefaults = DEFAULT_HABITS.filter((habit) =>
-    saved.some((item) => item && item.id === habit.id),
+  return DEFAULT_HABITS;
+}
+
+function loadCompletions() {
+  const saved = load('habit-tracker-completions', {});
+  const allowed = new Set(DEFAULT_HABITS.map((habit) => habit.id));
+  return Object.fromEntries(
+    Object.entries(saved && typeof saved === 'object' ? saved : {})
+      .filter(([id, dates]) => allowed.has(id) && Array.isArray(dates)),
   );
-  return [...keptDefaults, ...custom];
 }
 
 function currentStreak(doneDates, today) {
@@ -76,10 +71,7 @@ export default function HabitTracker() {
   const today = useMemo(() => new Date(), []);
   const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [habits, setHabits] = useState(loadHabits);
-  const [completions, setCompletions] = useState(() => load('habit-tracker-completions', {}));
-  const [showForm, setShowForm] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newIcon, setNewIcon] = useState('⭐');
+  const [completions, setCompletions] = useState(loadCompletions);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [savedAt, setSavedAt] = useState('');
   const [alertBox, setAlertBox] = useState(null);
@@ -177,9 +169,12 @@ export default function HabitTracker() {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!Array.isArray(data.habits) || typeof data.completions !== 'object') throw new Error('bad backup');
-      persistHabits(data.habits);
-      persistCompletions(data.completions);
+      if (typeof data.completions !== 'object' || data.completions === null) throw new Error('bad backup');
+      const allowed = new Set(DEFAULT_HABITS.map((habit) => habit.id));
+      persistHabits(DEFAULT_HABITS);
+      persistCompletions(Object.fromEntries(
+        Object.entries(data.completions).filter(([id, dates]) => allowed.has(id) && Array.isArray(dates)),
+      ));
       setToast('تمت استعادة النسخة الاحتياطية بنجاح ✓');
     } catch {
       setAlertBox({
@@ -191,37 +186,6 @@ export default function HabitTracker() {
         onConfirm: null,
       });
     }
-  }
-
-  function addHabit(event) {
-    event.preventDefault();
-    const name = newName.trim();
-    if (!name) return;
-    persistHabits([
-      ...habits,
-      { id: `habit-${Date.now()}`, name, icon: newIcon, color: '#a78bfa' },
-    ]);
-    setNewName('');
-    setNewIcon('⭐');
-    setShowForm(false);
-    setToast(`تمت إضافة عادة «${name}» بنجاح ✓`);
-  }
-
-  function deleteHabit(habit) {
-    setAlertBox({
-      icon: '🗑️',
-      title: 'حذف العادة؟',
-      message: `سيتم حذف عادة «${habit.name}» وكل علامات إنجازها نهائياً.`,
-      confirmLabel: 'نعم، احذفها',
-      danger: true,
-      onConfirm: () => {
-        persistHabits(habits.filter((item) => item.id !== habit.id));
-        const next = { ...completions };
-        delete next[habit.id];
-        persistCompletions(next);
-        setToast(`تم حذف عادة «${habit.name}» ✓`);
-      },
-    });
   }
 
   function resetAll() {
@@ -268,35 +232,10 @@ export default function HabitTracker() {
             <strong>{MONTHS[month]} {year}</strong>
             <button type="button" onClick={() => moveMonth(1)} aria-label="الشهر التالي">›</button>
           </div>
-          <button className="add-habit-button" type="button" onClick={() => setShowForm((value) => !value)}>
-            + إضافة عادة
-          </button>
           <button className="reset-button" type="button" onClick={resetAll}>⟳ إعادة تعيين</button>
           <button className="install-button" type="button" onClick={installApp}>📱 تثبيت التطبيق</button>
         </div>
       </div>
-
-      {showForm && (
-        <form className="habit-form" onSubmit={addHabit}>
-          <label>
-            اسم العادة
-            <input
-              autoFocus
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder="مثال: مراجعة React لمدة 30 دقيقة"
-              maxLength="60"
-            />
-          </label>
-          <label>
-            الأيقونة
-            <select value={newIcon} onChange={(event) => setNewIcon(event.target.value)}>
-              {ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
-            </select>
-          </label>
-          <button type="submit">حفظ العادة</button>
-        </form>
-      )}
 
       <div className="habit-stats">
         <article><strong className="purple">{habits.length}</strong><span>إجمالي العادات</span></article>
@@ -330,15 +269,6 @@ export default function HabitTracker() {
                 <th className="habit-column" scope="row">
                   <span className="habit-icon" style={{ background: `${habit.color}22` }}>{habit.icon}</span>
                   <span className="habit-name">{habit.name}</span>
-                  <button
-                    className="delete-habit"
-                    type="button"
-                    onClick={() => deleteHabit(habit)}
-                    aria-label={`حذف ${habit.name}`}
-                    title="حذف العادة"
-                  >
-                    ×
-                  </button>
                 </th>
                 <td className="meta-column percent" style={{ color: habit.color }}>{habit.percent}%</td>
                 <td className="meta-column"><span className="streak-badge">{habit.streak}</span></td>
@@ -382,7 +312,8 @@ export default function HabitTracker() {
         </div>
       </div>
 
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {createPortal(<>
+        {toast && <div className="toast" role="status">{toast}</div>}
 
       {alertBox && (
         <div className="alert-overlay" role="presentation" onClick={() => setAlertBox(null)}>
@@ -419,6 +350,7 @@ export default function HabitTracker() {
           </div>
         </div>
       )}
+      </>, document.body)}
     </section>
   );
 }
