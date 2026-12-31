@@ -116,7 +116,6 @@ standalone/
 
 <div align="center">
 
-### Omar Ahmed
 
 مشروع React useState الختامي — صُنع بعناية، ويُستعمل كل يوم.
 
