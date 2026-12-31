@@ -7,6 +7,9 @@ const DEFAULT_HABITS = [
   { id: 'adhkar', name: 'أذكار الصباح والمساء', icon: '🌿', color: '#f472b6' },
 ];
 
+const ICONS = ['⭐', '📚', '🏃', '💧', '🕌', '📖', '💻', '🎯', '🧠', '✍️'];
+const OLD_EXTRA_IDS = new Set(['learn', 'water', 'fajr', 'web', 'state', 'talk']);
+
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const MONTHS = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
@@ -26,17 +29,21 @@ function load(key, fallback) {
   }
 }
 
-// ثلاث مهام أساسية فقط، مهما كان محفوظاً من نسخ سابقة.
+// ثلاث مهام أساسية، مع حفظ ما يضيفه المستخدم أو يحذفه بنفسه.
 function loadHabits() {
-  return DEFAULT_HABITS;
+  const saved = load('habit-tracker-habits', null);
+  if (!Array.isArray(saved)) return DEFAULT_HABITS;
+  const core = new Map(DEFAULT_HABITS.map((habit) => [habit.id, habit]));
+  return saved
+    .filter((habit) => habit && habit.id && habit.name && !OLD_EXTRA_IDS.has(habit.id))
+    .map((habit) => core.get(habit.id) || habit);
 }
 
 function loadCompletions() {
   const saved = load('habit-tracker-completions', {});
-  const allowed = new Set(DEFAULT_HABITS.map((habit) => habit.id));
   return Object.fromEntries(
     Object.entries(saved && typeof saved === 'object' ? saved : {})
-      .filter(([id, dates]) => allowed.has(id) && Array.isArray(dates)),
+      .filter(([id, dates]) => !OLD_EXTRA_IDS.has(id) && Array.isArray(dates)),
   );
 }
 
@@ -76,6 +83,9 @@ export default function HabitTracker() {
   const [savedAt, setSavedAt] = useState('');
   const [alertBox, setAlertBox] = useState(null);
   const [toast, setToast] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newIcon, setNewIcon] = useState('⭐');
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -169,11 +179,10 @@ export default function HabitTracker() {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (typeof data.completions !== 'object' || data.completions === null) throw new Error('bad backup');
-      const allowed = new Set(DEFAULT_HABITS.map((habit) => habit.id));
-      persistHabits(DEFAULT_HABITS);
+      if (!Array.isArray(data.habits) || typeof data.completions !== 'object' || data.completions === null) throw new Error('bad backup');
+      persistHabits(data.habits.filter((habit) => habit && habit.id && habit.name && !OLD_EXTRA_IDS.has(habit.id)));
       persistCompletions(Object.fromEntries(
-        Object.entries(data.completions).filter(([id, dates]) => allowed.has(id) && Array.isArray(dates)),
+        Object.entries(data.completions).filter(([id, dates]) => !OLD_EXTRA_IDS.has(id) && Array.isArray(dates)),
       ));
       setToast('تمت استعادة النسخة الاحتياطية بنجاح ✓');
     } catch {
@@ -186,6 +195,37 @@ export default function HabitTracker() {
         onConfirm: null,
       });
     }
+  }
+
+  function addHabit(event) {
+    event.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    persistHabits([
+      ...habits,
+      { id: `habit-${Date.now()}`, name, icon: newIcon, color: '#a78bfa' },
+    ]);
+    setNewName('');
+    setNewIcon('⭐');
+    setShowForm(false);
+    setToast(`تمت إضافة مهمة «${name}» بنجاح ✓`);
+  }
+
+  function deleteHabit(habit) {
+    setAlertBox({
+      icon: '🗑️',
+      title: 'حذف المهمة؟',
+      message: `سيتم حذف مهمة «${habit.name}» وكل علامات إنجازها نهائياً.`,
+      confirmLabel: 'نعم، احذفها',
+      danger: true,
+      onConfirm: () => {
+        persistHabits(habits.filter((item) => item.id !== habit.id));
+        const next = { ...completions };
+        delete next[habit.id];
+        persistCompletions(next);
+        setToast(`تم حذف مهمة «${habit.name}» ✓`);
+      },
+    });
   }
 
   function resetAll() {
@@ -234,8 +274,32 @@ export default function HabitTracker() {
           </div>
           <button className="reset-button" type="button" onClick={resetAll}>⟳ إعادة تعيين</button>
           <button className="install-button" type="button" onClick={installApp}>📱 تثبيت التطبيق</button>
+          <button className="add-habit-button" type="button" onClick={() => setShowForm((value) => !value)}>
+            {showForm ? 'إغلاق' : '+ إضافة مهمة'}
+          </button>
         </div>
       </div>
+
+      {showForm && (
+        <form className="habit-form" onSubmit={addHabit}>
+          <label>
+            اسم المهمة
+            <input
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="مثال: مراجعة درس اليوم"
+              autoFocus
+            />
+          </label>
+          <label>
+            الأيقونة
+            <select value={newIcon} onChange={(event) => setNewIcon(event.target.value)}>
+              {ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
+            </select>
+          </label>
+          <button type="submit">إضافة المهمة</button>
+        </form>
+      )}
 
       <div className="habit-stats">
         <article><strong className="purple">{habits.length}</strong><span>إجمالي العادات</span></article>
@@ -269,6 +333,15 @@ export default function HabitTracker() {
                 <th className="habit-column" scope="row">
                   <span className="habit-icon" style={{ background: `${habit.color}22` }}>{habit.icon}</span>
                   <span className="habit-name">{habit.name}</span>
+                  <button
+                    type="button"
+                    className="delete-habit"
+                    onClick={() => deleteHabit(habit)}
+                    aria-label={`حذف مهمة ${habit.name}`}
+                    title="حذف المهمة"
+                  >
+                    🗑
+                  </button>
                 </th>
                 <td className="meta-column percent" style={{ color: habit.color }}>{habit.percent}%</td>
                 <td className="meta-column"><span className="streak-badge">{habit.streak}</span></td>
