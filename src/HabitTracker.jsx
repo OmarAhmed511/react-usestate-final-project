@@ -13,7 +13,7 @@ const DEFAULT_HABITS = [
 ];
 
 const ICONS = ['⭐', '📚', '🏃', '💧', '🕌', '📖', '💻', '🎯', '🧠', '✍️'];
-const WEEKDAYS = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const MONTHS = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
@@ -316,7 +316,7 @@ export default function HabitTracker() {
                 const weekday = WEEKDAYS[new Date(year, month, day).getDay()];
                 const isToday = isCurrentMonth && day === today.getDate();
                 return (
-                  <th key={day} className={isToday ? 'today-column' : ''}>
+                  <th key={day} className={`day-column ${isToday ? 'today-column' : ''}`}>
                     <span>{day}</span>
                     <small>{weekday}</small>
                   </th>
@@ -347,7 +347,7 @@ export default function HabitTracker() {
                   const done = habit.doneDates.has(key);
                   const isToday = isCurrentMonth && day === today.getDate();
                   return (
-                    <td key={day} className={isToday ? 'today-column' : ''}>
+                    <td key={day} className={`day-column ${isToday ? 'today-column' : ''}`}>
                       <button
                         type="button"
                         className={`day-check ${done ? 'done' : ''} ${isToday ? 'today' : ''}`}

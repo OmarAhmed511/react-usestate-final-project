@@ -528,3 +528,14 @@ thead .habit-column { background: rgba(15, 35, 66, .98); }
   .aurora, .habit-title h2, .live-dot, .habit-stats article::before,
   .day-check.today, .day-check.done { animation: none; }
 }
+
+/* أسماء الأيام كاملة وصحيحة، بلا اختصارات مقطوعة */
+.day-column { min-width: 58px; }
+.habit-table thead th.day-column span { font-size: 1rem; }
+.habit-table thead th.day-column small {
+  margin-top: 3px;
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
