@@ -68,8 +68,9 @@ export default function HabitTracker() {
   const [newName, setNewName] = useState('');
   const [newIcon, setNewIcon] = useState('⭐');
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [installHint, setInstallHint] = useState('');
   const [savedAt, setSavedAt] = useState('');
+  const [alertBox, setAlertBox] = useState(null);
+  const [toast, setToast] = useState('');
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -85,6 +86,12 @@ export default function HabitTracker() {
   useEffect(() => {
     localStorage.setItem('habit-tracker-completions', JSON.stringify(completions));
   }, [completions]);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(''), 3200);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     const handler = (event) => {
@@ -160,8 +167,16 @@ export default function HabitTracker() {
       if (!Array.isArray(data.habits) || typeof data.completions !== 'object') throw new Error('bad backup');
       persistHabits(data.habits);
       persistCompletions(data.completions);
+      setToast('تمت استعادة النسخة الاحتياطية بنجاح ✓');
     } catch {
-      window.alert('ملف النسخة الاحتياطية غير صالح.');
+      setAlertBox({
+        icon: '⚠️',
+        title: 'ملف غير صالح',
+        message: 'ملف النسخة الاحتياطية غير صالح. اختر ملف النسخة الذي نزّلته من هذا الموقع.',
+        confirmLabel: 'حسناً',
+        danger: false,
+        onConfirm: null,
+      });
     }
   }
 
@@ -176,19 +191,38 @@ export default function HabitTracker() {
     setNewName('');
     setNewIcon('⭐');
     setShowForm(false);
+    setToast(`تمت إضافة عادة «${name}» بنجاح ✓`);
   }
 
   function deleteHabit(habit) {
-    if (!window.confirm(`حذف عادة «${habit.name}»؟`)) return;
-    persistHabits(habits.filter((item) => item.id !== habit.id));
-    const next = { ...completions };
-    delete next[habit.id];
-    persistCompletions(next);
+    setAlertBox({
+      icon: '🗑️',
+      title: 'حذف العادة؟',
+      message: `سيتم حذف عادة «${habit.name}» وكل علامات إنجازها نهائياً.`,
+      confirmLabel: 'نعم، احذفها',
+      danger: true,
+      onConfirm: () => {
+        persistHabits(habits.filter((item) => item.id !== habit.id));
+        const next = { ...completions };
+        delete next[habit.id];
+        persistCompletions(next);
+        setToast(`تم حذف عادة «${habit.name}» ✓`);
+      },
+    });
   }
 
   function resetAll() {
-    if (!window.confirm('إعادة تعيين كل علامات الإنجاز؟ ستبقى العادات كما هي.')) return;
-    persistCompletions({});
+    setAlertBox({
+      icon: '⟳',
+      title: 'إعادة تعيين الإنجاز؟',
+      message: 'سيتم مسح كل علامات الإنجاز في كل الشهور، وستبقى العادات كما هي.',
+      confirmLabel: 'نعم، إعادة تعيين',
+      danger: true,
+      onConfirm: () => {
+        persistCompletions({});
+        setToast('تمت إعادة تعيين كل علامات الإنجاز ✓');
+      },
+    });
   }
 
   async function installApp() {
@@ -197,7 +231,14 @@ export default function HabitTracker() {
       setInstallPrompt(null);
       return;
     }
-    setInstallHint('للتثبيت: افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+    setAlertBox({
+      icon: '📱',
+      title: 'تثبيت التطبيق',
+      message: 'افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وسيظهر متتبع العادات كتطبيق على جهازك.',
+      confirmLabel: 'فهمت',
+      danger: false,
+      onConfirm: null,
+    });
   }
 
   return (
@@ -221,8 +262,6 @@ export default function HabitTracker() {
           <button className="install-button" type="button" onClick={installApp}>📱 تثبيت التطبيق</button>
         </div>
       </div>
-
-      {installHint && <p className="install-hint" role="status">{installHint}</p>}
 
       {showForm && (
         <form className="habit-form" onSubmit={addHabit}>
@@ -329,6 +368,44 @@ export default function HabitTracker() {
           </label>
         </div>
       </div>
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+
+      {alertBox && (
+        <div className="alert-overlay" role="presentation" onClick={() => setAlertBox(null)}>
+          <div
+            className="alert-card"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="alert-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className={`alert-icon ${alertBox.danger ? 'danger' : ''}`} aria-hidden="true">
+              {alertBox.icon}
+            </span>
+            <h3 id="alert-title">{alertBox.title}</h3>
+            <p>{alertBox.message}</p>
+            <div className="alert-actions">
+              {alertBox.onConfirm && (
+                <button type="button" className="alert-cancel" onClick={() => setAlertBox(null)}>
+                  إلغاء
+                </button>
+              )}
+              <button
+                type="button"
+                autoFocus
+                className={alertBox.danger ? 'alert-confirm danger' : 'alert-confirm'}
+                onClick={() => {
+                  alertBox.onConfirm?.();
+                  setAlertBox(null);
+                }}
+              >
+                {alertBox.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
