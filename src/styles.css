@@ -345,3 +345,186 @@ footer { padding: 20px 0 4px; color: var(--muted); text-align: center; font-weig
   .meta-column { min-width: 58px; }
   .day-check { width: 32px; height: 32px; }
 }
+
+/* ---------- Legendary snowy theme ---------- */
+:root {
+  --bg: #050b18;
+  --panel: rgba(13, 25, 48, .72);
+  --panel-2: rgba(19, 36, 66, .72);
+  --border: rgba(125, 211, 252, .22);
+  --muted: #a5c4e8;
+  --purple: #2563eb;
+  --purple-2: #38bdf8;
+  --green: #34d399;
+  --red: #fb7185;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% -5%, rgba(56, 189, 248, .28), transparent 36rem),
+    radial-gradient(circle at 92% 8%, rgba(167, 139, 250, .22), transparent 32rem),
+    radial-gradient(circle at 50% 115%, rgba(45, 212, 191, .16), transparent 34rem),
+    linear-gradient(180deg, #071426 0%, #050b18 55%, #030712 100%);
+  background-attachment: fixed;
+}
+
+.aurora {
+  position: fixed;
+  inset: -22% -10% auto;
+  height: 62vh;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 42% at 22% 30%, rgba(52, 211, 153, .2), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 58% 18%, rgba(56, 189, 248, .24), transparent 70%),
+    radial-gradient(ellipse 45% 38% at 84% 34%, rgba(167, 139, 250, .2), transparent 70%);
+  filter: blur(28px);
+  animation: aurora-drift 14s ease-in-out infinite alternate;
+}
+
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.page { position: relative; z-index: 2; }
+
+.habit-app {
+  border: 1px solid rgba(186, 230, 253, .32);
+  background: linear-gradient(165deg, rgba(15, 35, 66, .82), rgba(7, 17, 36, .88));
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, .55),
+    0 0 0 1px rgba(255, 255, 255, .04) inset,
+    0 0 55px rgba(56, 189, 248, .14);
+  backdrop-filter: blur(16px) saturate(1.25);
+}
+
+.habit-title h2 {
+  background: linear-gradient(92deg, #f0f9ff, #7dd3fc 45%, #c4b5fd 80%, #f0f9ff);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: title-shine 6s linear infinite;
+}
+
+.live-dot {
+  background: #7dd3fc;
+  box-shadow: 0 0 0 5px rgba(125, 211, 252, .16), 0 0 16px rgba(125, 211, 252, .95);
+  animation: dot-pulse 2.2s ease-in-out infinite;
+}
+
+.month-switcher,
+.install-button,
+.backup-actions button,
+.backup-actions label {
+  background: rgba(19, 36, 66, .66);
+  border-color: rgba(125, 211, 252, .28);
+  backdrop-filter: blur(8px);
+}
+
+.add-habit-button {
+  background: linear-gradient(135deg, #38bdf8, #2563eb 58%, #7c3aed);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, .42), 0 0 22px rgba(56, 189, 248, .28);
+}
+.reset-button {
+  background: linear-gradient(135deg, #fb7185, #e11d48);
+  box-shadow: 0 12px 28px rgba(225, 29, 72, .34);
+}
+
+.habit-stats article {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(125, 211, 252, .26);
+  background: linear-gradient(160deg, rgba(30, 58, 105, .72), rgba(10, 24, 48, .78));
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .3), 0 0 24px rgba(56, 189, 248, .08) inset;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.habit-stats article::before {
+  content: "❄";
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 8px;
+  color: rgba(186, 230, 253, .22);
+  font-size: 1.15rem;
+  animation: flake-spin 9s linear infinite;
+}
+.habit-stats article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, .38), 0 0 32px rgba(56, 189, 248, .2);
+}
+.habit-stats strong { text-shadow: 0 0 22px currentColor; }
+
+.habit-table-wrap {
+  border-color: rgba(125, 211, 252, .28);
+  background: rgba(6, 16, 34, .82);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .35), 0 0 30px rgba(56, 189, 248, .07) inset;
+}
+.habit-table thead th { background: rgba(15, 35, 66, .96); }
+.habit-column { background: rgba(10, 25, 50, .97); }
+thead .habit-column { background: rgba(15, 35, 66, .98); }
+.habit-table th, .habit-table td { border-bottom-color: rgba(125, 211, 252, .1); }
+.habit-table tbody tr { transition: background .18s ease; }
+.habit-table tbody tr:hover { background: rgba(56, 189, 248, .07); }
+
+.habit-icon {
+  border: 1px solid rgba(186, 230, 253, .22);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .28);
+}
+
+.today-column { background: rgba(52, 211, 153, .08); }
+.day-check {
+  border-color: rgba(125, 211, 252, .32);
+  background: rgba(186, 230, 253, .04);
+}
+.day-check:hover {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 16px rgba(125, 211, 252, .45);
+  transform: translateY(-1px) scale(1.1);
+}
+.day-check:active { transform: scale(.9); }
+.day-check.today {
+  border-color: #34d399;
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, .4), 0 0 16px rgba(52, 211, 153, .4);
+  animation: today-glow 2.4s ease-in-out infinite;
+}
+.day-check.done {
+  color: #04121f;
+  animation: check-pop .32s cubic-bezier(.2, .9, .3, 1.45) both;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .35), 0 0 18px rgba(125, 211, 252, .35);
+}
+
+.alert-card {
+  border-color: rgba(186, 230, 253, .42);
+  background: linear-gradient(160deg, rgba(22, 48, 88, .96), rgba(8, 20, 42, .97));
+  box-shadow: 0 34px 80px rgba(0, 0, 0, .62), 0 0 44px rgba(56, 189, 248, .2);
+  backdrop-filter: blur(14px);
+}
+.alert-confirm { background: linear-gradient(135deg, #38bdf8, #2563eb 60%, #7c3aed); }
+
+@keyframes aurora-drift {
+  from { transform: translate3d(-2%, 0, 0) rotate(-1deg); opacity: .75; }
+  to { transform: translate3d(2%, 3%, 0) rotate(1.2deg); opacity: 1; }
+}
+@keyframes title-shine { to { background-position: 220% center; } }
+@keyframes dot-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+@keyframes flake-spin { to { transform: rotate(360deg); } }
+@keyframes today-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(52, 211, 153, .35), 0 0 10px rgba(52, 211, 153, .3); }
+  50% { box-shadow: 0 0 0 1px rgba(52, 211, 153, .55), 0 0 22px rgba(52, 211, 153, .55); }
+}
+@keyframes check-pop {
+  0% { transform: scale(.55) rotate(-8deg); }
+  65% { transform: scale(1.22) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora, .habit-title h2, .live-dot, .habit-stats article::before,
+  .day-check.today, .day-check.done { animation: none; }
+}
