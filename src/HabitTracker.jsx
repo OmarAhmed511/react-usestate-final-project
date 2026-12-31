@@ -95,6 +95,7 @@ export default function HabitTracker() {
   const [editName, setEditName] = useState('');
   const [editIcon, setEditIcon] = useState('star');
   const [editError, setEditError] = useState('');
+  const [celebrate, setCelebrate] = useState(false);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -116,6 +117,12 @@ export default function HabitTracker() {
     const timer = setTimeout(() => setToast(''), 3200);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!celebrate) return undefined;
+    const timer = setTimeout(() => setCelebrate(false), 4200);
+    return () => clearTimeout(timer);
+  }, [celebrate]);
 
   useEffect(() => {
     const handler = (event) => {
@@ -146,6 +153,35 @@ export default function HabitTracker() {
     ? Math.round((totalDoneThisMonth / (habits.length * daysInMonth)) * 100)
     : 0;
 
+  const perfectStreak = useMemo(() => {
+    if (!habits.length) return 0;
+    let streak = 0;
+    const cursor = new Date(today);
+    const allDone = (date) => habits.every((habit) => (
+      (completions[habit.id] || []).includes(dateKey(date.getFullYear(), date.getMonth(), date.getDate()))
+    ));
+    if (!allDone(cursor)) cursor.setDate(cursor.getDate() - 1);
+    while (allDone(cursor)) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }, [habits, completions, today]);
+
+  const celebrationFlakes = useMemo(() => (
+    celebrate
+      ? Array.from({ length: 70 }, (_, index) => ({
+          id: index,
+          left: Math.random() * 100,
+          size: 4 + Math.random() * 8,
+          delay: Math.random() * 0.9,
+          duration: 2.2 + Math.random() * 1.8,
+          drift: -60 + Math.random() * 120,
+          opacity: 0.55 + Math.random() * 0.45,
+        }))
+      : []
+  ), [celebrate]);
+
   function moveMonth(step) {
     setViewDate((previous) => new Date(previous.getFullYear(), previous.getMonth() + step, 1));
   }
@@ -167,9 +203,16 @@ export default function HabitTracker() {
   function toggleDay(habitId, day) {
     const key = dateKey(year, month, day);
     const done = new Set(completions[habitId] || []);
-    if (done.has(key)) done.delete(key);
+    const wasDone = done.has(key);
+    if (wasDone) done.delete(key);
     else done.add(key);
-    persistCompletions({ ...completions, [habitId]: [...done].sort() });
+    const next = { ...completions, [habitId]: [...done].sort() };
+    persistCompletions(next);
+    // احتفال ثلجي فقط لحظة إكمال كل مهام اليوم.
+    if (!wasDone && key === todayKey && habits.length > 0
+      && habits.every((habit) => (next[habit.id] || []).includes(todayKey))) {
+      setCelebrate(true);
+    }
   }
 
   function downloadBackup() {
@@ -443,6 +486,34 @@ export default function HabitTracker() {
 
       {createPortal(<>
         {toast && <div className="toast" role="status">{toast}</div>}
+
+      {celebrate && (
+        <div className="celebration" role="status" onClick={() => setCelebrate(false)}>
+          {celebrationFlakes.map((flake) => (
+            <span
+              key={flake.id}
+              className="celebration-flake"
+              style={{
+                left: `${flake.left}%`,
+                width: flake.size,
+                height: flake.size,
+                opacity: flake.opacity,
+                animationDelay: `${flake.delay}s`,
+                animationDuration: `${flake.duration}s`,
+                '--drift': `${flake.drift}px`,
+              }}
+            />
+          ))}
+          <div className="celebration-card">
+            <span className="celebration-icon"><Icon name="snow" size={34} /></span>
+            <h3>أكملت كل مهام اليوم</h3>
+            <p>
+              أحسنت يا بطل، يوم كامل بلا نقص.
+              {perfectStreak > 1 ? ` هذه ${perfectStreak} أيام كاملة ورا بعض.` : ''}
+            </p>
+          </div>
+        </div>
+      )}
 
       {editing && (
         <div className="alert-overlay" role="presentation" onClick={() => setEditing(null)}>
